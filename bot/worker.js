@@ -1968,7 +1968,7 @@ export class Store {
       if (low) await this.send(dataId, low.text, low.kb);
       if (k === 'S') {   // perché è stata saltata?
         const view = isMirror ? realId : chatId, base = `SR|${date}|${medId}|${time}|`;
-        const R = [['😣 Rifiutato', 'r'], ['😴 Dormiva', 'd'], ['🤢 Nausea', 'n'], ['📦 Finito', 'f'], ['🩺 Medico', 'm'], ['✏️ Altro', 'o']];
+        const R = [['🛏️ Allettata', 'r'], ['😴 Dormiva', 'd'], ['🤢 Nausea', 'n'], ['📦 Finito', 'f'], ['🩺 Medico', 'm'], ['✏️ Altro', 'o']];
         const qk = { inline_keyboard: [R.slice(0, 3).map(([t, x]) => ({ text: t, callback_data: base + x })), R.slice(3).map(([t, x]) => ({ text: t, callback_data: base + x })), [{ text: 'Nessun motivo', callback_data: base + '-' }]] };
         const qm = await this.send(view, `⏭ Perché è stata saltata <b>${esc(m.name)}</b> delle ${time}?`, qk);
         if (qm.ok) this.schedDel(acl, view, qm.result.message_id, 30), await this.saveAcl(acl);
@@ -2018,7 +2018,7 @@ export class Store {
         c.flows[uid] = { step: 'skip_reason', d: { date, key, q: mid, view } }; await this.saveChat(dataId, c);
         await this.ask(view, 'Scrivi il motivo:', null, 'Es. aveva la febbre'); return ans();
       }
-      const M = { r: 'rifiutato', d: 'dormiva', n: 'nausea/vomito', f: 'farmaco finito', m: 'indicazione del medico' };
+      const M = { r: 'allettata', d: 'dormiva', n: 'nausea/vomito', f: 'farmaco finito', m: 'indicazione del medico' };
       if (M[x]) e.r = M[x]; else delete e.r;
       await this.saveChat(dataId, c); await this.del(view, mid);
       return ans(M[x] ? 'Motivo: ' + M[x] : 'Ok');
