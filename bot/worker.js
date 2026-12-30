@@ -527,6 +527,7 @@ export class Store {
   // Pulsante fisso in basso (tastiera del bot). Senza "/" funziona solo se la privacy del bot nei gruppi è disattivata.
   async setBottomKb(acl, mc, force) {
     acl.mcv = acl.mcv || {};
+    if (acl.kbm && acl.kbm[String(mc)]) return;   // gruppo principale: qui il pulsante Menu fisso resta
     if (!force && (acl.mcv[mc] || 0) >= 10) return;
     // niente più pulsanti fissi in basso: basta il quadratino "/" che apre /menu. Togliamo la vecchia tastiera.
     const r = await this.send(mc, '…', { remove_keyboard: true });
@@ -619,6 +620,15 @@ export class Store {
     const n = romeParts(nowTs);
     const acl = await this.acl();
     if (acl.admin && acl.cmdv !== 16) await this.syncCommands(acl);
+    // gruppo principale: pulsante fisso "📋 Menu" sopra la barra, nel topic dei farmaci (il messaggio che lo porta non viene mai cancellato)
+    if (acl.kbv !== 1) {
+      acl.kbm = acl.kbm || {};
+      for (const id of Object.keys(acl.chats)) if (id.startsWith('-') && acl.home && acl.home[id] && !acl.kbm[id]) {
+        const r = await this.send(id, '📋 Il pulsante <b>Menu</b> è qui sotto, sopra la barra dei messaggi.', { keyboard: [[{ text: MENU_BTN }]], resize_keyboard: true, is_persistent: true });
+        if (r.ok) acl.kbm[r._chat || id] = r.result.message_id;
+      }
+      acl.kbv = 1; await this.saveAcl(acl);
+    }
     if ((acl.wakes || []).some(w => w.at <= nowTs)) {
       for (const w of acl.wakes.filter(w => w.at <= nowTs)) {
         const txt = `🟢 <b>Lo studio è aperto</b> (fino alle ${w.until}).\nEcco la richiesta ${w.kind === 'lab' ? 'analisi' : 'ricette'} preparata${w.who ? ' da ' + esc(w.who) : ''}:\n\n${w.names.map(n => '• ' + esc(n)).join('\n')}\n\n👉 Tocca il pulsante qui sotto per inviarla${w.to ? ' a ' + esc(w.to) : ''} su WhatsApp.`;
@@ -744,7 +754,7 @@ export class Store {
     const keep = new Set(keepExtra.filter(Boolean));
     if (topic !== undefined) {   // gruppo con i topic: si cancellano solo i messaggi di questo topic (quelli che il bot conosce)
       const a = await this.acl();
-      for (const bag of ['home', 'labThread']) if (a[bag] && a[bag][chatId]) keep.add(a[bag][chatId]);
+      for (const bag of ['home', 'labThread', 'kbm']) if (a[bag] && a[bag][chatId]) keep.add(a[bag][chatId]);
       const S0 = (a.scr || {})[chatId]; if (S0 && S0.analisi) keep.add(S0.analisi);
       for (const [date, byKey] of Object.entries(c.sent || {}))   // promemoria ancora da segnare: restano
         for (const [key, S] of Object.entries(byKey)) if (!this.getLog(c, date, key)) (S.msgs || (S.m ? [[chatId, S.m]] : [])).forEach(([ch, m]) => { if (String(ch) === String(chatId)) keep.add(m); });
@@ -765,7 +775,7 @@ export class Store {
       return { single: 0, bulkOk, err };
     }
     const a = await this.acl();   // nei gruppi con i topic non tocchiamo il messaggio iniziale dei topic (cancellarlo può eliminare il topic)
-    for (const bag of ['home', 'labThread']) if (a[bag] && a[bag][chatId]) keep.add(a[bag][chatId]);
+    for (const bag of ['home', 'labThread', 'kbm']) if (a[bag] && a[bag][chatId]) keep.add(a[bag][chatId]);
     const P0 = (a.panels || {})[chatId]; if (P0 && P0.labs) keep.add(P0.labs);
     const S0 = (a.scr || {})[chatId]; if (S0 && S0.analisi) keep.add(S0.analisi);
     const known = [];   // promemoria già segnati: il bot conosce i loro id
@@ -854,6 +864,7 @@ export class Store {
           acl.home = acl.home || {}; if (want) acl.home[chatId] = want; else delete acl.home[chatId];
           const P = (acl.panels || {})[chatId];
           if (P) { for (const k of ['oggi', 'terapia', 'orders']) if (P[k]) await this.del(chatId, P[k]); for (const k of ['oggi', 'terapia', 'orders', 'orderKeys', 'pinned', 'day']) delete P[k]; }
+          if (acl.kbm && acl.kbm[chatId]) { await this.del(chatId, acl.kbm[chatId]); delete acl.kbm[chatId]; acl.kbv = 0; }   // il pulsante Menu fisso si sposta nel nuovo topic
           await this.saveAcl(acl); await this.setBottomKb(acl, chatId, true);
         }
       }
