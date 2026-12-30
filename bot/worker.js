@@ -935,7 +935,7 @@ export class Store {
         case '/aggiungi': return this.startAdd(chatId, c, uid);
         case '/annulla':
           delete c.flows[uid]; await this.saveChat(chatId, c);
-          return this.send(chatId, 'Operazione annullata.', { remove_keyboard: true, selective: true });
+          return this.send(chatId, 'Operazione annullata.');
         case '/orari': {   // si cancella da solo dopo 5 minuti; qui c'è anche ✏️ per i numeri
           const ro = await this.send(chatId, studioTable(this.contact(c), c.phones), { inline_keyboard: [[{ text: '✏️ Numeri di telefono', callback_data: 'PH' }]] });
           if (ro.ok) { acl.temp = acl.temp || []; acl.temp.push({ chat: ro._chat || chatId, mid: ro.result.message_id, at: Date.now() + 5 * 60e3 }); await this.saveAcl(acl); }
@@ -1120,11 +1120,11 @@ export class Store {
         c.meds.push(m);
         if (st != null) {   // chiediamo subito quante compresse ci sono in una confezione
           c.flows[uid] = { step: 'pack', d: { med: m.id, fromAdd: true } }; await save();
-          await this.fsend(chatId, `✅ Salvato!\n\n${this.medText(c, m)}\n\nTi avviserò a ogni orario.`, { remove_keyboard: true, selective: true });
+          await this.fsend(chatId, `✅ Salvato!\n\n${this.medText(c, m)}\n\nTi avviserò a ogni orario.`);
           return this.ask(chatId, 'Ultima domanda: quante compresse ci sono in <b>una confezione</b>? Così quando lo ricomprate basta toccare "➕ 1 confezione".\nScrivi <b>-</b> per saltare.', mid, 'Es. 30');
         }
         delete c.flows[uid]; await save();
-        return this.send(chatId, `✅ Salvato!\n\n${this.medText(c, m)}\n\nTi avviserò a ogni orario.`, { remove_keyboard: true, selective: true });
+        return this.send(chatId, `✅ Salvato!\n\n${this.medText(c, m)}\n\nTi avviserò a ogni orario.`);
       }
       case 'pack': {
         const m = c.meds.find(x => x.id === d.med);
